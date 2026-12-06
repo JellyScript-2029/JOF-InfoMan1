@@ -1,0 +1,71 @@
+================================================================================
+INFOMAN1 Week 14 Evidence 02: Atomic SQL Transaction Workflow (COMMIT)
+Database: petclinic_week14_test (isolated clone of petclinic_capstone)
+Script: week14/transactions.sql — Scenario 1 (Luna, Pet ID 4)
+================================================================================
+
+mysql> SOURCE C:/Users/figue/OneDrive/Documents/JOF-InfoMan1/week14/transactions.sql;
+Query OK, 0 rows affected (0.004 sec)
+
+-- Before Transaction: Luna has no vaccination record
++----+------+---------+
+| id | name | breed   |
++----+------+---------+
+|  4 | Luna | Siamese |
++----+------+---------+
+1 row in set (0.005 sec)
+
+Empty set (0.006 sec)
+
+-- START TRANSACTION: Insert vaccination + update pet breed status
+Query OK, 0 rows affected (0.003 sec)
+
++----+------+---------+
+| id | name | breed   |
++----+------+---------+
+|  4 | Luna | Siamese |
++----+------+---------+
+1 row in set (0.007 sec)
+
+Query OK, 1 row affected (0.008 sec)
+
++-----------------------+
+| inserted_vaccinations |
++-----------------------+
+|                     1 |
++-----------------------+
+1 row in set (0.005 sec)
+
+Query OK, 1 row affected (0.007 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
++--------------+
+| updated_pets |
++--------------+
+|            1 |
++--------------+
+1 row in set (0.003 sec)
+
+-- COMMIT: Both writes persist atomically and appear in vw_pet_vaccination_report
+Query OK, 0 rows affected (0.028 sec)
+
++----+------+----------------------+
+| id | name | breed                |
++----+------+----------------------+
+|  4 | Luna | Siamese (Vaccinated) |
++----+------+----------------------+
+1 row in set (0.006 sec)
+
++----+-------------------+---------------+--------+------------+
+| id | administered_date | next_due_date | pet_id | vaccine_id |
++----+-------------------+---------------+--------+------------+
+|  5 | 2026-12-06        | 2027-12-06    |      4 |          1 |
++----+-------------------+---------------+--------+------------+
+1 row in set (0.007 sec)
+
++--------+----------+-------------------+------------------+
+| pet_id | pet_name | vaccines_received | vaccine_history  |
++--------+----------+-------------------+------------------+
+|      4 | Luna     |                 1 | Anti-Rabies Core |
++--------+----------+-------------------+------------------+
+1 row in set (0.026 sec)

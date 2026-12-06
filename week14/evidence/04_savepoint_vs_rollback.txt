@@ -1,0 +1,135 @@
+================================================================================
+INFOMAN1 Week 14 Evidence 04: Full ROLLBACK vs. SAVEPOINT Partial Rollback
+Database: petclinic_week14_test (isolated clone of petclinic_capstone)
+Script: week14/transactions.sql — Scenario 2 (Koda) & Scenario 3 (Biscoff)
+================================================================================
+
+--------------------------------------------------------------------------------
+PART A: Scenario 2 — Full Transaction ROLLBACK (Koda, Pet ID 3)
+--------------------------------------------------------------------------------
+-- Before Transaction:
++----+------+-------+
+| id | name | breed |
++----+------+-------+
+|  3 | Koda | Aspin |
++----+------+-------+
+1 row in set (0.007 sec)
+
++----+-------------------+---------------+--------+------------+
+| id | administered_date | next_due_date | pet_id | vaccine_id |
++----+-------------------+---------------+--------+------------+
+|  4 | 2025-05-20        | 2026-05-20    |      3 |          1 |
++----+-------------------+---------------+--------+------------+
+1 row in set (0.006 sec)
+
+-- Inside Transaction: Uncommitted update applied
+Query OK, 0 rows affected (0.004 sec)
+
+Query OK, 1 row affected (0.014 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
++----+------+-------------------------+
+| id | name | breed                   |
++----+------+-------------------------+
+|  3 | Koda | Aspin (Pending Booster) |
++----+------+-------------------------+
+1 row in set (0.006 sec)
+
+-- Full ROLLBACK executed: Koda reverts cleanly to original state
+Query OK, 0 rows affected (0.016 sec)
+
++----+------+-------+
+| id | name | breed |
++----+------+-------+
+|  3 | Koda | Aspin |
++----+------+-------+
+1 row in set (0.005 sec)
+
++----+-------------------+---------------+--------+------------+
+| id | administered_date | next_due_date | pet_id | vaccine_id |
++----+-------------------+---------------+--------+------------+
+|  4 | 2025-05-20        | 2026-05-20    |      3 |          1 |
++----+-------------------+---------------+--------+------------+
+1 row in set (0.006 sec)
+
+--------------------------------------------------------------------------------
+PART B: Scenario 3 — SAVEPOINT & ROLLBACK TO SAVEPOINT (Biscoff, Pet ID 2)
+--------------------------------------------------------------------------------
+-- Before Transaction:
++----+---------+-------------------+
+| id | name    | breed             |
++----+---------+-------------------+
+|  2 | Biscoff | British Shorthair |
++----+---------+-------------------+
+1 row in set (0.011 sec)
+
++----+-------------------+---------------+--------+------------+
+| id | administered_date | next_due_date | pet_id | vaccine_id |
++----+-------------------+---------------+--------+------------+
+|  3 | 2025-04-01        | 2026-04-01    |      2 |          3 |
++----+-------------------+---------------+--------+------------+
+1 row in set (0.007 sec)
+
+-- Step 1: Update breed + create SAVEPOINT after_breed_update
+Query OK, 0 rows affected (0.003 sec)
+
+Query OK, 1 row affected (0.007 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+Query OK, 0 rows affected (0.003 sec)
+
+-- Step 2: Insert tentative vaccination record (id=6)
+Query OK, 1 row affected (0.005 sec)
+
++----+---------+-----------------------------+
+| id | name    | breed                       |
++----+---------+-----------------------------+
+|  2 | Biscoff | British Shorthair (Checkup) |
++----+---------+-----------------------------+
+1 row in set (0.004 sec)
+
++----+-------------------+---------------+--------+------------+
+| id | administered_date | next_due_date | pet_id | vaccine_id |
++----+-------------------+---------------+--------+------------+
+|  6 | 2026-12-06        | 2027-12-06    |      2 |          2 |
+|  3 | 2025-04-01        | 2026-04-01    |      2 |          3 |
++----+-------------------+---------------+--------+------------+
+2 rows in set (0.006 sec)
+
+-- Step 3: ROLLBACK TO SAVEPOINT after_breed_update
+-- Tentative vaccination (id=6) is undone, while "(Checkup)" breed update stays active in transaction
+Query OK, 0 rows affected (0.005 sec)
+
++----+---------+-----------------------------+
+| id | name    | breed                       |
++----+---------+-----------------------------+
+|  2 | Biscoff | British Shorthair (Checkup) |
++----+---------+-----------------------------+
+1 row in set (0.027 sec)
+
++----+-------------------+---------------+--------+------------+
+| id | administered_date | next_due_date | pet_id | vaccine_id |
++----+-------------------+---------------+--------+------------+
+|  3 | 2025-04-01        | 2026-04-01    |      2 |          3 |
++----+-------------------+---------------+--------+------------+
+1 row in set (0.007 sec)
+
+-- Step 4: Final ROLLBACK restores Biscoff to baseline & temporary database dropped
+Query OK, 0 rows affected (0.016 sec)
+
++----+---------+-------------------+
+| id | name    | breed             |
++----+---------+-------------------+
+|  2 | Biscoff | British Shorthair |
++----+---------+-------------------+
+1 row in set (0.006 sec)
+
++----+-------------------+---------------+--------+------------+
+| id | administered_date | next_due_date | pet_id | vaccine_id |
++----+-------------------+---------------+--------+------------+
+|  3 | 2025-04-01        | 2026-04-01    |      2 |          3 |
++----+-------------------+---------------+--------+------------+
+1 row in set (0.006 sec)
+
+mysql> DROP DATABASE petclinic_week14_test;
+Query OK, 5 rows affected (0.513 sec)

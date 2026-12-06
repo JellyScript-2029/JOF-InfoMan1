@@ -1,0 +1,38 @@
+================================================================================
+INFOMAN1 Week 14 Evidence 01: Two-Resource CRUD Persistence & Delete Policy
+Database: petclinic_capstone
+================================================================================
+
+1. Summary of Verified Operations via Web UI & REST API:
+   - Created Owner #52 ("Clara Reyes", "clara.reyes@example.com") via POST /api/owners (201 Created).
+   - Updated Owner #52 to "Clara M. Reyes" via PUT /api/owners/52 (200 OK).
+   - Created Pet #5 ("Bella", Dog, Poodle, "MC-2025-1005", ownerId=52) via POST /api/pets (201 Created).
+   - Reloaded browser (F5) and confirmed both records persisted in MySQL across requests.
+   - Tested owner-in-use delete guard on Owner #1 ("Clarissa Mendoza", 2 registered pets):
+     DELETE /api/owners/1 returned 409 Conflict ("Cannot delete owner 'Clarissa Mendoza' because they still have 2 registered pet(s).").
+   - Tested duplicate microchip validation with "MC-2025-1001":
+     POST /api/pets returned 409 Conflict ("Microchip number already registered: MC-2025-1001").
+   - Deleted Pet #5 ("Bella") via DELETE /api/pets/5 (204 No Content), then deleted Owner #52 ("Clara M. Reyes") via DELETE /api/owners/52 (204 No Content).
+
+2. Final MySQL Database State Verification (USE petclinic_capstone;):
+
+mysql> SELECT * FROM pet_owner;
++----+------------------+-------------------------------+
+| id | full_name        | email                         |
++----+------------------+-------------------------------+
+|  1 | Clarissa Mendoza | clarissa.mendoza@example.test |
+|  2 | Rafael Bautista  | rafael.bautista@example.test  |
+|  3 | Bianca Soriano   | bianca.soriano@example.test   |
++----+------------------+-------------------------------+
+3 rows in set (0.138 sec)
+
+mysql> SELECT * FROM pet;
++----+------------------+---------+---------+----------------------+----------+
+| id | microchip_number | name    | species | breed                | owner_id |
++----+------------------+---------+---------+----------------------+----------+
+|  1 | MC-2025-1001     | Mochi   | Dog     | Shih Tzu             |        1 |
+|  2 | MC-2025-1002     | Biscoff | Cat     | British Shorthair    |        1 |
+|  3 | MC-2025-1003     | Koda    | Dog     | Aspin                |        2 |
+|  4 | MC-2025-1004     | Luna    | Cat     | Siamese [Vaccinated] |        3 |
++----+------------------+---------+---------+----------------------+----------+
+4 rows in set (0.017 sec)

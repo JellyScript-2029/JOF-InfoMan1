@@ -1,0 +1,85 @@
+================================================================================
+INFOMAN1 Week 14 Evidence 03: Application-Level @Transactional Commit & Rollback
+Service: com.example.service.VaccinationService.recordVaccination
+Database: petclinic_capstone
+================================================================================
+
+1. Spring Boot Transactional Boundary (VaccinationService.java):
+
+    @Transactional
+    public VaccinationDTO recordVaccination(VaccinationRequest request) {
+        if (request.getPetId() == null) {
+            throw new BadRequestException("Pet ID is required.");
+        }
+        if (request.getVaccineId() == null) {
+            throw new BadRequestException("Vaccine ID is required.");
+        }
+        if (request.getAdministeredDate() == null) {
+            throw new BadRequestException("Administered date is required.");
+        }
+
+        // 1. Lock target Pet row (SELECT ... FOR UPDATE)
+        Pet pet = petRepository.findByIdForUpdate(request.getPetId())
+                .orElseThrow(() -> new ResourceNotFoundException("Pet not found with id: " + request.getPetId()));
+
+        // 2. Validate Vaccine exists
+        Vaccine vaccine = vaccineRepository.findById(request.getVaccineId())
+                .orElseThrow(() -> new ResourceNotFoundException("Vaccine not found with id: " + request.getVaccineId()));
+
+        LocalDate nextDue = request.getNextDueDate() != null
+                ? request.getNextDueDate()
+                : request.getAdministeredDate().plusYears(1);
+
+        if (nextDue.isBefore(request.getAdministeredDate())) {
+            throw new BadRequestException("Next due date cannot be earlier than administered date.");
+        }
+
+        // 3. First write: insert into pet_vaccination
+        PetVaccination vaccination = new PetVaccination();
+        vaccination.setPet(pet);
+        vaccination.setVaccine(vaccine);
+        vaccination.setAdministeredDate(request.getAdministeredDate());
+        vaccination.setNextDueDate(nextDue);
+        PetVaccination saved = petVaccinationRepository.saveAndFlush(vaccination);
+
+        // 4. Second write: update Pet breed status
+        String currentBreed = pet.getBreed() != null ? pet.getBreed().trim() : "";
+        if (!currentBreed.contains("[Vaccinated]")) {
+            pet.setBreed(currentBreed.isEmpty() ? "[Vaccinated]" : currentBreed + " [Vaccinated]");
+            petRepository.saveAndFlush(pet);
+        }
+
+        // 5. Simulated post-write failure to verify full @Transactional rollback
+        if (request.isSimulateFailure()) {
+            throw new ConflictException("Simulated post-write failure: rolling back vaccination insert and pet update.");
+        }
+
+        return toDTO(saved);
+    }
+
+2. MySQL Database State After Luna Commit (#4) & Koda Simulated Failure (#3):
+   - Luna (id=4): Committed both writes (pet_vaccination id=151 inserted AND breed updated to "Siamese [Vaccinated]").
+   - Koda (id=3): Simulated post-write failure threw ConflictException (409), rolling back both writes (breed stayed "Aspin" and no new row was added to pet_vaccination).
+
+mysql> SELECT * FROM pet;
++----+------------------+---------+---------+----------------------+----------+
+| id | microchip_number | name    | species | breed                | owner_id |
++----+------------------+---------+---------+----------------------+----------+
+|  1 | MC-2025-1001     | Mochi   | Dog     | Shih Tzu             |        1 |
+|  2 | MC-2025-1002     | Biscoff | Cat     | British Shorthair    |        1 |
+|  3 | MC-2025-1003     | Koda    | Dog     | Aspin                |        2 |
+|  4 | MC-2025-1004     | Luna    | Cat     | Siamese [Vaccinated] |        3 |
++----+------------------+---------+---------+----------------------+----------+
+4 rows in set (0.017 sec)
+
+mysql> SELECT * FROM pet_vaccination;
++-----+-------------------+---------------+--------+------------+
+| id  | administered_date | next_due_date | pet_id | vaccine_id |
++-----+-------------------+---------------+--------+------------+
+|   1 | 2025-02-10        | 2026-02-10    |      1 |          1 |
+|   2 | 2025-03-15        | 2026-03-15    |      1 |          2 |
+|   3 | 2025-04-01        | 2026-04-01    |      2 |          3 |
+|   4 | 2025-05-20        | 2026-05-20    |      3 |          1 |
+| 151 | 2026-12-06        | 2026-12-06    |      4 |          1 |
++-----+-------------------+---------------+--------+------------+
+5 rows in set (0.038 sec)
