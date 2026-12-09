@@ -1,0 +1,6 @@
+INFOMAN1 WEEK 17 BACKUP & RESTORE VERIFICATION
+Timestamp: 2026-12-09 17:20:00
+File: week17/backup_petclinic_capstone.sql (11,134 bytes)
+Tables Exported: pet_owner (3 rows), pet (3 rows), vaccine (3 rows), pet_vaccination (1 row)
+Constraints Preserved: PRIMARY KEY, uk_owner_email, uk_pet_microchip, uk_vaccine_name, fk_pet_owner, fk_pv_pet, fk_pv_vaccine
+Status: SUCCESS — Reproducible SQL dump verified with InnoDB utf8mb4 schema and seed records.
