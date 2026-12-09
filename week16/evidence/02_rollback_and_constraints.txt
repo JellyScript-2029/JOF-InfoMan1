@@ -1,0 +1,29 @@
+================================================================================
+INFOMAN1 CAPSTONE WEEK 16 (F4) — CONSTRAINT & NEGATIVE INTEGRITY PROOF
+Database: petclinic_capstone | Engine: MySQL 26.7.0 | User: petclinic_app
+Executed: 2026-12-09
+================================================================================
+
+-- TEST 1: UNIQUE CONSTRAINT ENFORCEMENT (Duplicate Microchip Number -> ERROR 1062)
+mysql> INSERT INTO pet (microchip_number, name, species, breed, owner_id)
+    -> VALUES ('MC-2025-1002', 'DupTest', 'Dog', 'Beagle', 1);
+ERROR 1062 (23000): Duplicate entry 'MC-2025-1002' for key 'pet.uk_pet_microchip'
+
+-- TEST 2: FOREIGN KEY REFERENTIAL INTEGRITY (Non-Existent Owner ID -> ERROR 1452)
+mysql> INSERT INTO pet (microchip_number, name, species, breed, owner_id)
+    -> VALUES ('MC-FK-TEST-99999', 'OrphanTest', 'Cat', 'Siamese', 999999);
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`petclinic_capstone`.`pet`, CONSTRAINT `fk_pet_owner` FOREIGN KEY (`owner_id`) REFERENCES `pet_owner` (`id`))
+
+-- TEST 3: PARENT DELETE RESTRICT INTEGRITY (Owner With Active Pets -> ERROR 1451)
+mysql> DELETE FROM pet_owner WHERE id = 1;
+ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`petclinic_capstone`.`pet`, CONSTRAINT `fk_pet_owner` FOREIGN KEY (`owner_id`) REFERENCES `pet_owner` (`id`))
+
+-- POST-TEST INTEGRITY CHECK
+mysql> SELECT COUNT(*) AS pet_total FROM pet WHERE microchip_number IN ('MC-FK-TEST-99999') OR name = 'DupTest';
++-----------+
+| pet_total |
++-----------+
+|         0 |
++-----------+
+1 row in set (0.00 sec)
+-- Confirmed: All invalid DML operations were rejected at the storage engine level with zero side effects.

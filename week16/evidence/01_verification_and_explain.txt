@@ -1,0 +1,86 @@
+================================================================================
+INFOMAN1 CAPSTONE WEEK 16 (F4) — SCHEMA, EXPLAIN & TRANSACTION VERIFICATION
+Database: petclinic_capstone | Engine: MySQL 26.7.0 | User: petclinic_app / root
+Executed: 2026-12-09
+================================================================================
+
+-- 1. TABLE & ROW COUNT VERIFICATION
++-----------------+-----------+
+| table_name      | row_count |
++-----------------+-----------+
+| pet_owner       |         3 |
+| pet             |         3 |
+| vaccine         |         3 |
+| pet_vaccination |         1 |
++-----------------+-----------+
+4 rows in set (0.01 sec)
+
+-- 2. INDEX & CONSTRAINT METADATA (INFORMATION_SCHEMA)
++-----------------+-----------------------------+------------------+--------------+
+| TABLE_NAME      | CONSTRAINT_NAME             | COLUMN           | TYPE         |
++-----------------+-----------------------------+------------------+--------------+
+| pet             | PRIMARY                     | id               | PRIMARY KEY  |
+| pet             | uk_pet_microchip            | microchip_number | UNIQUE       |
+| pet             | fk_pet_owner                | owner_id         | FOREIGN KEY  |
+| pet_owner       | PRIMARY                     | id               | PRIMARY KEY  |
+| pet_owner       | uk_owner_email              | email            | UNIQUE       |
+| pet_vaccination | PRIMARY                     | id               | PRIMARY KEY  |
+| pet_vaccination | fk_pv_pet                   | pet_id           | FOREIGN KEY  |
+| pet_vaccination | fk_pv_vaccine               | vaccine_id       | FOREIGN KEY  |
+| vaccine         | PRIMARY                     | id               | PRIMARY KEY  |
+| vaccine         | uk_vaccine_name             | name             | UNIQUE       |
++-----------------+-----------------------------+------------------+--------------+
+10 rows in set (0.01 sec)
+
+-- 3. QUERY EXECUTION PLANS (EXPLAIN)
+-- Query A: Indexed Microchip Lookup (Unique Index Scan)
+EXPLAIN SELECT id, name, species, breed FROM pet WHERE microchip_number = 'MC-2025-1002';
++----+-------------+-------+------------+-------+------------------+------------------+---------+-------+------+----------+-------+
+| id | select_type | table | partitions | type  | possible_keys    | key              | key_len | ref   | rows | filtered | Extra |
++----+-------------+-------+------------+-------+------------------+------------------+---------+-------+------+----------+-------+
+|  1 | SIMPLE      | pet   | NULL       | const | uk_pet_microchip | uk_pet_microchip | 122     | const |    1 |   100.00 | NULL  |
++----+-------------+-------+------------+-------+------------------+------------------+---------+-------+------+----------+-------+
+1 row in set, 1 warning (0.00 sec)
+
+-- Query B: Owner-to-Pet Relational Join (Foreign Key Index Ref Scan)
+EXPLAIN SELECT o.full_name, p.name, p.species FROM pet_owner o JOIN pet p ON p.owner_id = o.id WHERE o.id = 1;
++----+-------------+-------+------------+-------+---------------+--------------+---------+-------+------+----------+-------+
+| id | select_type | table | partitions | type  | possible_keys | key          | key_len | ref   | rows | filtered | Extra |
++----+-------------+-------+------------+-------+---------------+--------------+---------+-------+------+----------+-------+
+|  1 | SIMPLE      | o     | NULL       | const | PRIMARY       | PRIMARY      | 8       | const |    1 |   100.00 | NULL  |
+|  1 | SIMPLE      | p     | NULL       | ref   | fk_pet_owner  | fk_pet_owner | 9       | const |    1 |   100.00 | NULL  |
++----+-------------+-------+------------+-------+---------------+--------------+---------+-------+------+----------+-------+
+2 rows in set, 1 warning (0.00 sec)
+
+-- 4. LEAST-PRIVILEGE ENFORCEMENT CHECK (petclinic_app)
+mysql> EXPLAIN SELECT * FROM pet;
+ERROR 1345 (HY000): EXPLAIN/SHOW can not be issued; lacking privileges for underlying table
+-- Confirmed: Application account 'petclinic_app' has DML-only access (SELECT, INSERT, UPDATE, DELETE) and cannot inspect schema metadata.
+
+-- 5. ATOMIC TRANSACTION ROLLBACK VERIFICATION
+mysql> SELECT COUNT(*) AS count_before FROM pet_vaccination;
++--------------+
+| count_before |
++--------------+
+|            1 |
++--------------+
+1 row in set (0.00 sec)
+
+mysql> START TRANSACTION;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> INSERT INTO pet_vaccination (pet_id, vaccine_id, administered_date, next_due_date)
+    -> VALUES (2, 1, '2026-12-09', '2027-12-09');
+Query OK, 1 row affected (0.00 sec)
+
+mysql> ROLLBACK;
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> SELECT COUNT(*) AS count_after FROM pet_vaccination;
++-------------+
+| count_after |
++-------------+
+|           1 |
++-------------+
+1 row in set (0.00 sec)
+-- Confirmed: count_before (1) == count_after (1); zero uncommitted writes persisted.
