@@ -1,0 +1,50 @@
+
+mysql> SELECT USER(), CURRENT_USER(), DATABASE();
++-------------------------+-------------------------+------------+
+| USER()                  | CURRENT_USER()          | DATABASE() |
++-------------------------+-------------------------+------------+
+| petclinic_app@localhost | petclinic_app@localhost | NULL       |
++-------------------------+-------------------------+------------+
+1 row in set (0.345 sec)
+
+mysql> SHOW GRANTS;
++-----------------------------------------------------------------------------------------------+
+| Grants for petclinic_app@localhost                                                            |
++-----------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `petclinic_app`@`localhost`                                             |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `petclinic_capstone`.* TO `petclinic_app`@`localhost` |
++-----------------------------------------------------------------------------------------------+
+2 rows in set (0.044 sec)
+
+mysql> USE petclinic_capstone;
+Database changed
+mysql> 
+mysql> -- Allowed DML
+Query OK, 0 rows affected (0.007 sec)
+
+mysql> SELECT id, name, species FROM pet LIMIT 2;
++----+---------+---------+
+| id | name    | species |
++----+---------+---------+
+|  1 | Mochi   | Dog     |
+|  2 | Biscoff | Cat     |
++----+---------+---------+
+2 rows in set (0.230 sec)
+
+mysql> INSERT INTO pet_owner (full_name, email) VALUES ('Audit Temp Owner', 'audit.temp@example.test');
+Query OK, 1 row affected (0.345 sec)
+
+mysql> UPDATE pet_owner SET full_name = 'Audit Temp Updated' WHERE email = 'audit.temp@example.test';
+Query OK, 1 row affected (0.264 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+mysql> DELETE FROM pet_owner WHERE email = 'audit.temp@example.test';
+Query OK, 1 row affected (0.115 sec)
+
+mysql> 
+mysql> -- Denied DDL (must fail with ERROR 1142)
+Query OK, 0 rows affected (0.006 sec)
+
+mysql> CREATE TABLE unauthorized_ddl_test (id INT PRIMARY KEY);
+ERROR 1142 (42000): CREATE command denied to user 'petclinic_app'@'localhost' for table 'unauthorized_ddl_test'
+mysql> 

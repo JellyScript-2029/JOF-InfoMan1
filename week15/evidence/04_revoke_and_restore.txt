@@ -1,0 +1,67 @@
+-- ============================================================================
+-- Step 1: Administrator ('root'@'localhost') revokes SELECT on the view
+-- ============================================================================
+mysql> REVOKE SELECT ON petclinic_capstone.vw_pet_vaccination_report FROM 'petclinic_report'@'localhost';
+Query OK, 0 rows affected (0.204 sec)
+
+mysql> SHOW GRANTS FOR 'petclinic_report'@'localhost';
++------------------------------------------------------+
+| Grants for petclinic_report@localhost                |
++------------------------------------------------------+
+| GRANT USAGE ON *.* TO `petclinic_report`@`localhost` |
++------------------------------------------------------+
+1 row in set (0.006 sec)
+
+mysql> exit;
+Bye
+
+-- ============================================================================
+-- Step 2: Fresh restricted session ('petclinic_report'@'localhost') is denied
+-- ============================================================================
+mysql> SELECT USER(), CURRENT_USER();
++----------------------------+----------------------------+
+| USER()                     | CURRENT_USER()             |
++----------------------------+----------------------------+
+| petclinic_report@localhost | petclinic_report@localhost |
++----------------------------+----------------------------+
+1 row in set (0.013 sec)
+
+mysql> SELECT * FROM petclinic_capstone.vw_pet_vaccination_report;
+ERROR 1142 (42000): SELECT command denied to user 'petclinic_report'@'localhost' for table 'vw_pet_vaccination_report'
+mysql> exit;
+Bye
+
+-- ============================================================================
+-- Step 3: Administrator ('root'@'localhost') restores only intended view SELECT
+-- ============================================================================
+mysql> GRANT SELECT ON petclinic_capstone.vw_pet_vaccination_report TO 'petclinic_report'@'localhost';
+Query OK, 0 rows affected (0.058 sec)
+
+mysql> SHOW GRANTS FOR 'petclinic_report'@'localhost';
++----------------------------------------------------------------------------------------------------+
+| Grants for petclinic_report@localhost                                                              |
++----------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `petclinic_report`@`localhost`                                               |
+| GRANT SELECT ON `petclinic_capstone`.`vw_pet_vaccination_report` TO `petclinic_report`@`localhost` |
++----------------------------------------------------------------------------------------------------+
+2 rows in set (0.012 sec)
+
+mysql> exit;
+Bye
+
+-- ============================================================================
+-- Step 4: Fresh restricted session ('petclinic_report'@'localhost') succeeds
+-- ============================================================================
+mysql> SELECT pet_id, pet_name, vaccines_received FROM petclinic_capstone.vw_pet_vaccination_report;
++--------+----------+-------------------+
+| pet_id | pet_name | vaccines_received |
++--------+----------+-------------------+
+|      1 | Mochi    |                 2 |
+|      2 | Biscoff  |                 1 |
+|      3 | Koda     |                 1 |
+|      4 | Luna     |                 1 |
++--------+----------+-------------------+
+4 rows in set (0.153 sec)
+
+mysql> exit;
+Bye

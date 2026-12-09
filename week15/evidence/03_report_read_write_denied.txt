@@ -1,0 +1,44 @@
+
+mysql> SELECT USER(), CURRENT_USER(), DATABASE();
++----------------------------+----------------------------+------------+
+| USER()                     | CURRENT_USER()             | DATABASE() |
++----------------------------+----------------------------+------------+
+| petclinic_report@localhost | petclinic_report@localhost | NULL       |
++----------------------------+----------------------------+------------+
+1 row in set (0.016 sec)
+
+mysql> SHOW GRANTS;
++----------------------------------------------------------------------------------------------------+
+| Grants for petclinic_report@localhost                                                              |
++----------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `petclinic_report`@`localhost`                                               |
+| GRANT SELECT ON `petclinic_capstone`.`vw_pet_vaccination_report` TO `petclinic_report`@`localhost` |
++----------------------------------------------------------------------------------------------------+
+2 rows in set (0.056 sec)
+
+mysql> USE petclinic_capstone;
+Database changed
+mysql> 
+mysql> -- Allowed view query
+Query OK, 0 rows affected (0.012 sec)
+
+mysql> SELECT * FROM vw_pet_vaccination_report;
++--------+----------+---------+----------------------+------------------+------------------+-------------------------------+-------------------+--------------------------------+----------------------+
+| pet_id | pet_name | species | breed                | microchip_number | owner_name       | owner_email                   | vaccines_received | vaccine_history                | latest_next_due_date |
++--------+----------+---------+----------------------+------------------+------------------+-------------------------------+-------------------+--------------------------------+----------------------+
+|      1 | Mochi    | Dog     | Shih Tzu             | MC-2025-1001     | Clarissa Mendoza | clarissa.mendoza@example.test |                 2 | Anti-Rabies Core, 5-in-1 DHPPi | 2026-03-15           |
+|      2 | Biscoff  | Cat     | British Shorthair    | MC-2025-1002     | Clarissa Mendoza | clarissa.mendoza@example.test |                 1 | FVRCP Feline Core              | 2026-04-01           |
+|      3 | Koda     | Dog     | Aspin                | MC-2025-1003     | Rafael Bautista  | rafael.bautista@example.test  |                 1 | Anti-Rabies Core               | 2026-05-20           |
+|      4 | Luna     | Cat     | Siamese [Vaccinated] | MC-2025-1004     | Bianca Soriano   | bianca.soriano@example.test   |                 1 | Anti-Rabies Core               | 2026-12-06           |
++--------+----------+---------+----------------------+------------------+------------------+-------------------------------+-------------------+--------------------------------+----------------------+
+4 rows in set (0.493 sec)
+
+mysql> 
+mysql> -- Denied base-table read & write (must fail with ERROR 1142)
+Query OK, 0 rows affected (0.007 sec)
+
+mysql> SELECT * FROM pet;
+ERROR 1142 (42000): SELECT command denied to user 'petclinic_report'@'localhost' for table 'pet'
+mysql> INSERT INTO vaccine (name, manufacturer) VALUES ('Unauthorized Vaccine', 'TestCorp');
+ERROR 1142 (42000): INSERT command denied to user 'petclinic_report'@'localhost' for table 'vaccine'
+mysql> 

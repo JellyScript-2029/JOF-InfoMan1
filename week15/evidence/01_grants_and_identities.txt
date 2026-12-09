@@ -1,0 +1,45 @@
+mysql> SELECT VERSION();
++-----------+
+| VERSION() |
++-----------+
+| 26.7.0    |
++-----------+
+1 row in set (0.049 sec)
+
+mysql> CREATE USER IF NOT EXISTS 'petclinic_app'@'localhost' IDENTIFIED BY '<REDACTED>';
+Query OK, 0 rows affected (2.272 sec)
+
+mysql> GRANT SELECT, INSERT, UPDATE, DELETE ON petclinic_capstone.* TO 'petclinic_app'@'localhost';
+Query OK, 0 rows affected (0.103 sec)
+
+mysql> CREATE USER IF NOT EXISTS 'petclinic_report'@'localhost' IDENTIFIED BY '<REDACTED>';
+Query OK, 0 rows affected (0.127 sec)
+
+mysql> GRANT SELECT ON petclinic_capstone.vw_pet_vaccination_report TO 'petclinic_report'@'localhost';
+Query OK, 0 rows affected (0.058 sec)
+
+mysql> SHOW GRANTS FOR 'petclinic_app'@'localhost';
++-----------------------------------------------------------------------------------------------+
+| Grants for petclinic_app@localhost                                                            |
++-----------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `petclinic_app`@`localhost`                                             |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `petclinic_capstone`.* TO `petclinic_app`@`localhost` |
++-----------------------------------------------------------------------------------------------+
+2 rows in set (0.040 sec)
+
+mysql> SHOW GRANTS FOR 'petclinic_report'@'localhost';
++----------------------------------------------------------------------------------------------------+
+| Grants for petclinic_report@localhost                                                              |
++----------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `petclinic_report`@`localhost`                                               |
+| GRANT SELECT ON `petclinic_capstone`.`vw_pet_vaccination_report` TO `petclinic_report`@`localhost` |
++----------------------------------------------------------------------------------------------------+
+2 rows in set (0.019 sec)
+
+mysql> SHOW CREATE VIEW petclinic_capstone.vw_pet_vaccination_report\G
+*************************** 1. row ***************************
+                View: vw_pet_vaccination_report
+         Create View: CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `petclinic_capstone`.`vw_pet_vaccination_report` AS select `p`.`id` AS `pet_id`,`p`.`name` AS `pet_name`,`p`.`species` AS `species`,`p`.`breed` AS `breed`,`p`.`microchip_number` AS `microchip_number`,`o`.`full_name` AS `owner_name`,`o`.`email` AS `owner_email`,count(`pv`.`id`) AS `vaccines_received`,group_concat(`v`.`name` order by `pv`.`administered_date` ASC separator ', ') AS `vaccine_history`,max(`pv`.`next_due_date`) AS `latest_next_due_date` from (((`petclinic_capstone`.`pet` `p` left join `petclinic_capstone`.`pet_owner` `o` on((`p`.`owner_id` = `o`.`id`))) left join `petclinic_capstone`.`pet_vaccination` `pv` on((`p`.`id` = `pv`.`pet_id`))) left join `petclinic_capstone`.`vaccine` `v` on((`pv`.`vaccine_id` = `v`.`id`))) group by `p`.`id`,`p`.`name`,`p`.`species`,`p`.`breed`,`p`.`microchip_number`,`o`.`full_name`,`o`.`email`
+character_set_client: cp850
+collation_connection: cp850_general_ci
+1 row in set (0.262 sec)
