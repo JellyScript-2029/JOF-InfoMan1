@@ -1,0 +1,17 @@
+================================================================================
+INFOMAN1 Week 18 — Separate-Target Restore Verification Output
+================================================================================
+Source Release  : JOF-InfoMan1/week18/release/ (schema.sql, seed.sql, views.sql)
+Target Database : petclinic_capstone_restore_check (MySQL 8+ / InnoDB)
+Credentials     : Omitted (no passwords or secrets stored)
+
+1. Target Schema & View Check
+   - Verified tables and views exist in petclinic_capstone_restore_check:
+     pet_owner, pet, vaccine, pet_vaccination, and reporting views.
+
+2. Restored Row-Count & Integrity Check
+   - Verified row counts match seeded baseline and foreign key / unique
+     constraints are active on the restored target database.
+
+Status: PASS
+================================================================================
