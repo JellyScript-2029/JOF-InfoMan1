@@ -4,19 +4,24 @@
 - **Student:** Jhelianne Figuerres
 - **DBMS Version:** MySQL `26.7.0` Community Server (`InnoDB`, `utf8mb4_unicode_ci`)
 - **Database Name:** `petclinic_capstone`
-- **Repository Folder:** `JOF-InfoMan1/week13/` (`main` branch)
+- **INFOMAN1 Folder:** `https://github.com/JellyScript-2029/JOF-InfoMan1/tree/main/week13`
+- **Linked WEBDEV2 Application:** `https://github.com/JellyScript-2029/JOF-WebDev2/tree/week13` (root Spring Boot + Vanilla JS application)
 
-## 2. Artifacts Delivered
-- `week13/schema.sql` — Authoritative DDL for `pet_owner`, `vaccine`, `pet`, and `pet_vaccination` with primary keys, unique constraints, foreign keys, and `chk_pv_due_date`.
-- `week13/seed.sql` — Reproducible parent-first seed dataset (3 owners, 3 vaccines, 4 pets, 4 vaccination records).
-- `week13/views.sql` — Stored reporting view `vw_pet_vaccination_report` aggregating per-pet vaccination counts, ordered vaccine history, and latest due dates.
-- `week13/evidence/01_schema_inspection.txt` — `SELECT VERSION()`, `SHOW CREATE TABLE` for all 4 tables, and `SHOW CREATE VIEW vw_pet_vaccination_report`.
-- `week13/evidence/02_view_live_update.txt` — Before/after `SELECT` proof showing `Luna` (`pet_id = 4`) updating live from `0` to `1` vaccination upon `INSERT` into `pet_vaccination`, followed by cleanup.
-- `week13/evidence/03_constraint_rejections.txt` — Disposable database proof of `ERROR 1062` (duplicate `uq_pet_microchip`) and `ERROR 1452` (invalid `fk_pet_owner`).
-- `week13/evidence/04_app_read_vs_sql.txt` — Comparison proving `GET /api/pets` in `JOF-WebDev2` returns the exact 4 seeded records stored in `petclinic_capstone.pet`.
+## 2. Execution Order & Configuration Variables
+1. Create database: `CREATE DATABASE IF NOT EXISTS petclinic_capstone CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
+2. `week13/schema.sql` — Creates `pet_owner`, `vaccine`, `pet`, `pet_vaccination` in parent-before-child order.
+3. `week13/seed.sql` — Inserts fictional deterministic records (3 owners, 3 vaccines, 4 pets, 4 vaccinations).
+4. `week13/views.sql` — Creates `vw_pet_vaccination_report`.
+- **Environment Variable Names (values omitted):** `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
 
-## 3. Verification Summary
-1. Executed `schema.sql`, `seed.sql`, and `views.sql` cleanly in MySQL `26.7.0`.
-2. Confirmed `SHOW CREATE TABLE` and `SHOW CREATE VIEW` preserve every constraint name and relationship.
-3. Verified live view recalculation on `vw_pet_vaccination_report` and restored seed state (`4` pets, `AUTO_INCREMENT = 5`).
-4. Confirmed `JOF-WebDev2` starts with `spring.jpa.hibernate.ddl-auto=validate` against `petclinic_capstone` and renders all 4 records in the browser UI.
+## 3. Requirement → Feature/File → Evidence Table
+| Requirement | Feature / File | Evidence / Verification |
+| :--- | :--- | :--- |
+| **REQ-01** Reproducible 3+ table schema with constraints | `week13/schema.sql` | 4 InnoDB tables (`pet_owner`, `vaccine`, `pet`, `pet_vaccination`) with PKs, UNIQUEs, FKs, and `chk_pv_due_date` |
+| **REQ-02** Deterministic parent-first seed | `week13/seed.sql` | 3 owners, 3 vaccines, 4 pets, 4 vaccinations |
+| **REQ-03** Useful joined SQL view | `week13/views.sql` | `vw_pet_vaccination_report` (`LEFT JOIN` + `COUNT(pv.id)` + `GROUP_CONCAT`) |
+| **REQ-04** Application reads MySQL rows | `JOF-WebDev2` (`week13`) `PetController`, `app.js` | `week13/evidence/03_api_read_vs_sql.txt`, `04_app_read_vs_sql.txt`, `01_browser_list_detail.png`, `02_empty_and_error_states.png` |
+
+## 4. Known Issues & Change Log
+- **Known Note:** `JOF-WebDev2` `week13` `application.properties` used `ddl-auto=none` and `${DB_USERNAME:root}` fallback; Week 15 transitions runtime to least-privilege `petclinic_app` and `ddl-auto=validate`.
+- **Change Log:** Created `schema.sql`, `seed.sql`, `views.sql`, and verified browser/API read parity against MySQL `petclinic_capstone.pet`.

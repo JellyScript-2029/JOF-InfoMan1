@@ -7,54 +7,45 @@ Database: petclinic_capstone
 1. Spring Boot Transactional Boundary (VaccinationService.java):
 
     @Transactional
-    public VaccinationDTO recordVaccination(VaccinationRequest request) {
-        if (request.getPetId() == null) {
-            throw new BadRequestException("Pet ID is required.");
-        }
-        if (request.getVaccineId() == null) {
-            throw new BadRequestException("Vaccine ID is required.");
-        }
-        if (request.getAdministeredDate() == null) {
-            throw new BadRequestException("Administered date is required.");
-        }
-
-        // 1. Lock target Pet row (SELECT ... FOR UPDATE)
-        Pet pet = petRepository.findByIdForUpdate(request.getPetId())
-                .orElseThrow(() -> new ResourceNotFoundException("Pet not found with id: " + request.getPetId()));
-
-        // 2. Validate Vaccine exists
-        Vaccine vaccine = vaccineRepository.findById(request.getVaccineId())
-                .orElseThrow(() -> new ResourceNotFoundException("Vaccine not found with id: " + request.getVaccineId()));
-
-        LocalDate nextDue = request.getNextDueDate() != null
-                ? request.getNextDueDate()
-                : request.getAdministeredDate().plusYears(1);
-
-        if (nextDue.isBefore(request.getAdministeredDate())) {
+    public VaccinationDTO recordVaccination(VaccinationRequest req) {
+        if (req.nextDueDate() != null && req.nextDueDate().isBefore(req.administeredDate())) {
             throw new BadRequestException("Next due date cannot be earlier than administered date.");
         }
 
-        // 3. First write: insert into pet_vaccination
-        PetVaccination vaccination = new PetVaccination();
-        vaccination.setPet(pet);
-        vaccination.setVaccine(vaccine);
-        vaccination.setAdministeredDate(request.getAdministeredDate());
-        vaccination.setNextDueDate(nextDue);
-        PetVaccination saved = petVaccinationRepository.saveAndFlush(vaccination);
+        // 1. Lock target Pet row (SELECT ... FOR UPDATE)
+        Pet pet = petRepository.findByIdForUpdate(req.petId())
+                .orElseThrow(() -> new ResourceNotFoundException("Pet not found with id: " + req.petId()));
 
-        // 4. Second write: update Pet breed status
-        String currentBreed = pet.getBreed() != null ? pet.getBreed().trim() : "";
+        // 2. Validate Vaccine exists
+        Vaccine vaccine = vaccineRepository.findById(req.vaccineId())
+                .orElseThrow(() -> new ResourceNotFoundException("Vaccine not found with id: " + req.vaccineId()));
+
+        if (vaccinationRepository.existsByPetIdAndVaccineId(pet.getId(), vaccine.getId())) {
+            throw new ConflictException(pet.getName() + " already has a recorded dose for " + vaccine.getName() + ".");
+        }
+
+        // 3. First write: insert into pet_vaccination
+        PetVaccination record = new PetVaccination(
+                pet,
+                vaccine,
+                req.administeredDate(),
+                req.nextDueDate());
+        PetVaccination saved = vaccinationRepository.saveAndFlush(record);
+
+        // 4. Simulated post-write failure to verify full @Transactional rollback
+        if (req.simulateFailureAfterFirstWrite()) {
+            throw new ConflictException(
+                    "Simulated post-write failure: rolling back vaccination insert and pet update.");
+        }
+
+        // 5. Second write: update Pet breed status
+        String currentBreed = pet.getBreed() != null ? pet.getBreed() : "Mixed";
         if (!currentBreed.contains("[Vaccinated]")) {
-            pet.setBreed(currentBreed.isEmpty() ? "[Vaccinated]" : currentBreed + " [Vaccinated]");
+            pet.setBreed(currentBreed + " [Vaccinated]");
             petRepository.saveAndFlush(pet);
         }
 
-        // 5. Simulated post-write failure to verify full @Transactional rollback
-        if (request.isSimulateFailure()) {
-            throw new ConflictException("Simulated post-write failure: rolling back vaccination insert and pet update.");
-        }
-
-        return toDTO(saved);
+        return toDto(saved);
     }
 
 2. MySQL Database State After Luna Commit (#4) & Koda Simulated Failure (#3):

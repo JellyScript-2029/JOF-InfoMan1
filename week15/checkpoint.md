@@ -2,7 +2,7 @@
 
 ## 1. Repository & Prerequisite Mapping
 * **INFOMAN1 Folder:** `week15/` (`main` branch of `JOF-InfoMan1`)
-* **Linked WEBDEV2 Application:** `https://github.com/JhelianneFiguerres/JOF-WebDev2/tree/week15` (root Spring Boot + Vanilla JS application)
+* **Linked WEBDEV2 Application:** `https://github.com/JellyScript-2029/JOF-WebDev2/tree/week15` (root Spring Boot + Vanilla JS application)
 * **Prerequisite Scripts (Execution Order):**
   1. `week13/schema.sql` — Creates `petclinic_capstone` and InnoDB tables (`pet_owner`, `vaccine`, `pet`, `pet_vaccination`).
   2. `week13/seed.sql` — Populates baseline fictional records.

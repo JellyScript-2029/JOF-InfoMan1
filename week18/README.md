@@ -1,14 +1,13 @@
-# INFOMAN1 Capstone Week 18 — Final Defense & Retrospective
+# INFOMAN1 Week 18 — Final Database Release & Handoff
 
-**Student:** Jhelianne Figuerres  
-**Course:** Information Management 1 (INFOMAN1)  
-**Database System:** `petclinic_capstone` (MySQL 8+ / InnoDB, `utf8mb4`)  
-**Repository:** `https://github.com/JellyScript-2029/JOF-InfoMan1`
+* **Student:** Jhelianne Figuerres
+* **Database:** `petclinic_capstone` (MySQL `8.0.16+` / `26.7.0`, `InnoDB`, `utf8mb4_unicode_ci`)
+* **Linked Application:** `https://github.com/JellyScript-2029/JOF-WebDev2/tree/finals`
 
-## 1. Capstone Database Summary (Weeks 9–18)
-* **Normalized Schema (`3NF`):** Four relational InnoDB tables (`pet_owner`, `pet`, `vaccine`, `pet_vaccination`) enforcing domain, entity, and referential integrity (`PRIMARY KEY`, `UNIQUE`, `FOREIGN KEY`).
-* **Least-Privilege Security:** Application user `petclinic_app` is restricted strictly to DML operations (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) on `petclinic_capstone.*`, preventing unauthorized schema modification or metadata exposure.
-* **Performance & Verification:** Query execution verified via `EXPLAIN` index scans, constraint violation tests (`ERROR 1062`, `1451`, `1452`), atomic transaction rollbacks, and a reproducible `mysqldump` backup (`week17/backup_petclinic_capstone.sql`).
-
-## 2. Final Artifacts
-* `final_defense_and_reflection.md` — Final architecture summary, key lessons learned, and defense Q&A notes.
+## Folder Structure
+* `release/schema.sql`, `release/seed.sql`, `release/views.sql`, `release/access_control.sql` — Canonical SQL objects matching `JOF-WebDev2` (`finals`) JPA mappings (`ddl-auto=validate`).
+* `release/backup.sql` — Portable sanitized logical snapshot for separate-target restore rehearsal.
+* `release/verify_release.sql` — Verification, `EXPLAIN`, and `SAVEPOINT` vs. `ROLLBACK` script.
+* `release/application-example.properties` — Placeholder configuration listing required environment variable names.
+* `setup.md` — Clean installation, startup, smoke test, and safe restore instructions.
+* `lecture.md`, `test_matrix.md`, `submission.md`, `readiness.md`, `final_defense_and_reflection.md` — Technical defense, test matrix, submission index, and readiness audit.

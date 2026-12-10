@@ -1,26 +1,23 @@
 # INFOMAN1 — Week 13 Lecture Notes: Relational Schema Deployment, Views, and Application Read Integration
 
-## 1. Authoritative Relational Schema (`schema.sql`)
-- **Database & Engine:** Deployed `petclinic_capstone` on MySQL `26.7.0` using the `InnoDB` storage engine and `utf8mb4` character set (`utf8mb4_unicode_ci`) so foreign keys, row-level locking, and `CHECK` constraints are actively enforced.
-- **Core Entities & Keys:**
-  - `pet_owner(id, full_name, email)` — Primary key `id` (`BIGINT AUTO_INCREMENT`) and unique business key `uq_pet_owner_email` on `email`.
-  - `vaccine(id, name, manufacturer)` — Primary key `id` and unique catalog key `uq_vaccine_name` on `name`.
-  - `pet(id, microchip_number, name, species, breed, owner_id)` — Primary key `id`, unique natural identifier `uq_pet_microchip` on `microchip_number`, and foreign key `fk_pet_owner` referencing `pet_owner(id)`.
-  - `pet_vaccination(id, administered_date, next_due_date, pet_id, vaccine_id)` — Primary key `id`, composite unique constraint `uk_pet_vaccine (pet_id, vaccine_id)`, foreign keys `fk_pv_pet` and `fk_pv_vaccine`, and `CHECK` constraint `chk_pv_due_date (next_due_date IS NULL OR next_due_date >= administered_date)`.
-- **Idempotency & Execution Order:** `schema.sql` drops child tables (`pet_vaccination`, `pet`) before parent tables (`vaccine`, `pet_owner`) and recreates parents before children so repeated executions run cleanly without foreign-key dependency errors.
+## 1. Six Testable Requirements & Baseline Audit
+1. **REQ-01:** Clinic staff can register and list unique pet owners (`pet_owner.email` unique). *(Working in `PetOwner` entity / `schema.sql`)*
+2. **REQ-02:** Clinic staff can list and inspect pets by ID or species (`pet.microchip_number` unique). *(Working in `PetController` & `app.js`)*
+3. **REQ-03:** A pet record links to an owner via `pet.owner_id -> pet_owner.id`. *(Working FK `fk_pet_owner`)*
+4. **REQ-04:** Invalid duplicate microchips or unknown owner IDs are rejected by MySQL constraints. *(Verified via `uq_pet_microchip` & `fk_pet_owner`)*
+5. **REQ-05:** A SQL view (`vw_pet_vaccination_report`) joins pets, owners, and vaccinations without duplicating storage. *(Working in `views.sql`)*
+6. **REQ-06:** Clinic staff can record a vaccination atomically (`pet_vaccination` + `pet` status update). *(Planned for Week 14 F2)*
 
-## 2. Reproducible Seed Data (`seed.sql`)
-- `seed.sql` populates `petclinic_capstone` in parent-before-child order: 3 owners (`pet_owner`), 3 vaccines (`vaccine`), 4 registered pets (`Mochi`, `Biscoff`, `Koda`, `Luna` in `pet`), and 4 vaccination events (`pet_vaccination`).
-- Keeping `schema.sql` and `seed.sql` separated from application startup ensures the relational database acts as the single source of truth rather than relying on ORM auto-DDL (`ddl-auto=update`) to guess column lengths or omit `CHECK` constraints.
+## 2. ERD, Functional Dependency & Anomaly Prevention
+- **Entities & Cardinality:** `pet_owner (1) --- (0..N) pet (1) --- (0..N) pet_vaccination (0..N) --- (1) vaccine`.
+- **Functional Dependency:** `pet.id -> {microchip_number, name, species, breed, owner_id}` and `pet_owner.id -> {full_name, email}`.
+- **Anomaly Prevented:** Separating `pet_owner` from `pet` removes transitive dependencies (`owner_id -> full_name, email`), preventing update anomalies when an owner's email changes and insertion anomalies when adding an owner before they register a pet.
 
-## 3. Stored Reporting View (`views.sql`)
-- **View Definition:** `vw_pet_vaccination_report` joins `pet` with `pet_owner`, `pet_vaccination`, and `vaccine` using `LEFT JOIN` so pets with zero vaccinations (`Luna`, `pet_id = 4`) remain visible in clinic reports with `vaccines_received = 0` and `NULL` history/due dates.
-- **Live Query Evaluation:** Because MySQL evaluates standard views dynamically against base tables on every `SELECT`, inserting a vaccination record for `Luna` immediately updated `vaccines_received` from `0` to `1` (`Anti-Rabies Core`, `latest_next_due_date = 2026-06-01`) without recreating the view.
+## 3. Stored Reporting View vs. Table (`views.sql`)
+- `vw_pet_vaccination_report` stores a `SELECT` definition—not a materialized table—so inserting into `pet_vaccination` updates `vaccines_received` live without recreating the view.
+- Using `LEFT JOIN` and `COUNT(pv.id)` ensures unvaccinated pets (`Luna`, `id = 4`) appear with `0` rather than disappearing (`INNER JOIN`) or miscounting `1` (`COUNT(*)`).
+- Because this view joins multiple tables with `GROUP BY` and aggregates, it is read-only; writes must target the base tables (`pet`, `pet_vaccination`).
 
-## 4. Database-Level Constraint Enforcement
-- Testing against a temporary MySQL database confirmed that invalid writes fail directly at the storage layer before bad data can persist:
-  - Inserting a duplicate `microchip_number` (`'MC-DUP-01'`) triggered `ERROR 1062 (23000): Duplicate entry 'MC-DUP-01' for key 'pet.uq_pet_microchip'`.
-  - Inserting a `pet` referencing a non-existent `owner_id` (`999`) triggered `ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails`.
-
-## 5. End-to-End Application Read Consistency
-- Connecting the `JOF-WebDev2` Spring Boot REST API (`GET /api/pets` and `GET /api/pets/{id}`) to `petclinic_capstone` with `spring.jpa.hibernate.ddl-auto=validate` verified that all 4 seeded rows (`Mochi`, `Biscoff`, `Koda`, `Luna`) match SQL query results identically across database, API JSON, and browser UI layers.
+## 4. Application Read Trace & Secret Hygiene
+- **Read Trace:** Browser `app.js` (`fetch('/api/pets')`) -> Spring `PetController.getAll` -> `PetService.findAll` -> `PetRepository` (Hibernate/JDBC bound query) -> MySQL `petclinic_capstone.pet` -> `PetDTO` -> `Page<PetDTO>` JSON -> safe `.textContent` DOM rendering.
+- **Secret Hygiene:** Database host, username, and password are supplied via environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) and never hardcoded in Git or browser JavaScript.

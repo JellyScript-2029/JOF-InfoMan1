@@ -1,3 +1,5 @@
+-- INFOMAN1 Week 16 Verification Script (Aligned with week13/schema.sql)
+-- Execute as administrator (or maintainer) for metadata/EXPLAIN, and petclinic_app for DML rollback checks.
 
 USE petclinic_capstone;
 
@@ -12,34 +14,25 @@ WHERE TABLE_SCHEMA = 'petclinic_capstone'
   AND REFERENCED_TABLE_NAME IS NOT NULL
 ORDER BY TABLE_NAME, CONSTRAINT_NAME;
 
-SELECT TRIGGER_NAME, EVENT_MANIPULATION, EVENT_OBJECT_TABLE, ACTION_TIMING
-FROM information_schema.TRIGGERS
-WHERE TRIGGER_SCHEMA = 'petclinic_capstone'
-ORDER BY TRIGGER_NAME;
+EXPLAIN
+SELECT id, name, species, breed
+FROM pet
+WHERE microchip_number = 'MC-2025-1002';
 
 EXPLAIN
-SELECT p.id, p.name, p.species, p.breed, p.microchip_number, o.full_name AS owner_name
-FROM pet p
-JOIN pet_owner o ON p.owner_id = o.id
-WHERE p.species = 'Dog'
-ORDER BY p.name ASC;
+SELECT o.full_name, p.name, p.species
+FROM pet_owner o
+JOIN pet p ON p.owner_id = o.id
+WHERE o.id = 1;
 
-EXPLAIN
-SELECT pv.id, p.name AS pet_name, v.name AS vaccine_name, pv.administered_date, pv.next_due_date
-FROM pet_vaccination pv
-JOIN pet p ON pv.pet_id = p.id
-JOIN vaccine v ON pv.vaccine_id = v.id
-WHERE pv.pet_id = 1
-ORDER BY pv.administered_date DESC;
+SELECT * FROM vw_pet_vaccination_report ORDER BY pet_id ASC;
 
-EXPLAIN
-SELECT * FROM vw_pet_vaccination_report WHERE species = 'Cat';
-
+-- Explicit Transaction Rollback Verification (uses existing schema columns only)
 SELECT COUNT(*) AS count_before_rollback FROM pet_vaccination;
 
 START TRANSACTION;
-INSERT INTO pet_vaccination (pet_id, vaccine_id, administered_date, next_due_date, veterinarian_name, notes)
-VALUES (1, 2, '2026-12-09', '2027-12-09', 'Dr. Santos', 'Rollback verification row');
+INSERT INTO pet_vaccination (pet_id, vaccine_id, administered_date, next_due_date)
+VALUES (2, 1, '2026-12-09', '2027-12-09');
 SELECT COUNT(*) AS count_inside_tx FROM pet_vaccination;
 ROLLBACK;
 

@@ -3,12 +3,12 @@
 ## 1. Repository & Prerequisite Links
 - **Student:** Jhelianne Figuerres
 - **DBMS:** MySQL `26.7.0` (`InnoDB`, `utf8mb4_unicode_ci`)
-- **Prerequisite Scripts (F1):** `week13/schema.sql`, `week13/seed.sql`, `week13/views.sql`[cite: 19]
-- **Application Repository & Branch:** `JOF-WebDev2` — branch `week14` (root Spring Boot + Vanilla JS project)[cite: 19]
+- **Prerequisite Scripts (F1):** `week13/schema.sql`, `week13/seed.sql`, `week13/views.sql`
+- **Application Repository & Branch:** `https://github.com/JellyScript-2029/JOF-WebDev2/tree/week14` (root Spring Boot + Vanilla JS project)
 
 ## 2. CRUD & Delete Policy Summary
-- **Resource 1 — `PetOwner` (`/api/owners`):** Full `GET` list/detail, `POST` create, `PUT` update, and `DELETE` with referential protection—attempting to delete an owner with existing pets returns `409 Conflict` (`"Cannot delete owner with registered pets"`), preserving historical pet records[cite: 17, 51].
-- **Resource 2 — `Pet` (`/api/pets`):** Full `GET` paginated/filtered list & detail, `POST` create, `PUT` update, and `DELETE` (`204 No Content`), verifying `owner_id` existence and `uq_pet_microchip` uniqueness[cite: 16, 49, 50].
+- **Resource 1 — `PetOwner` (`/api/owners`):** Full `GET` list/detail, `POST` create, `PUT` update, and `DELETE` with referential protection—attempting to delete an owner with existing pets returns `409 Conflict` (`"Cannot delete owner ... because they still have ... registered pet(s)."`), preserving historical pet records.
+- **Resource 2 — `Pet` (`/api/pets`):** Full `GET` paginated/filtered list & detail, `POST` create, `PUT` update, and `DELETE` (`204 No Content`), verifying `owner_id` existence and `uq_pet_microchip` uniqueness.
 - **Atomic Business Workflow (`/api/vaccinations`):** Locks target `Pet` (`FOR UPDATE`), creates `PetVaccination`, and updates `Pet` status in one `@Transactional` service call.
 
 ## 3. Verification & Evidence Matrix
