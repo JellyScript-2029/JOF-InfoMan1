@@ -4,15 +4,14 @@
 
 -- 1. Provision restricted runtime user (DML only on petclinic_capstone; zero DDL privileges)
 CREATE USER IF NOT EXISTS 'petclinic_app'@'localhost'
-    IDENTIFIED BY '<LOCAL_APP_PASSWORD>';
+    IDENTIFIED BY 'AppPass123';
 
 GRANT SELECT, INSERT, UPDATE, DELETE
     ON petclinic_capstone.*
     TO 'petclinic_app'@'localhost';
 
--- 2. Provision read-only reporting user (SELECT on reporting view only; zero base-table access)
 CREATE USER IF NOT EXISTS 'petclinic_report'@'localhost'
-    IDENTIFIED BY '<LOCAL_REPORT_PASSWORD>';
+    IDENTIFIED BY 'PetReportPass123';
 
 GRANT SELECT
     ON petclinic_capstone.vw_pet_vaccination_report

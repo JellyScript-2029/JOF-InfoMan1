@@ -1,7 +1,5 @@
 # INFOMAN1 Week 18 — Release-Readiness Audit (Ongoing Assessment 6)
 
-> Note: This document records administrative release readiness for Ongoing Assessment 6 and is separate from Final Exam rubric scoring.
-
 ## 1. File & Source Manifest
 * **Repository:** `https://github.com/JellyScript-2029/JOF-InfoMan1` (`main` branch, folder `week18/`)
 * **Linked Application Repository & Branch:** `https://github.com/JellyScript-2029/JOF-WebDev2/tree/finals`
@@ -37,4 +35,4 @@
 ## 3. Ownership, Security & Video Playback Check
 * **Contributor Declaration:** Jhelianne Figuerres — full ownership of deliverables, individual explanations, and known limitations documented in `week18/submission.md` and `week18/lecture.md`.
 * **Repository & Secret Check:** Verified repository paths and files contain no real passwords, tokens, or private personal data.
-* **Unlisted Video Check:** Pending final recording against the aligned `week18/release/` and `JOF-WebDev2/finals` release; upload as **Unlisted**, replace `<YOUTUBE_UNLISTED_URL>` in `week18/submission.md`, and verify signed-out playback before submitting.
+* **Unlisted Video Check:** Pending final recording against the aligned `week18/release/` and `JOF-WebDev2/finals` release; upload as **Unlisted**, replace `https://youtu.be/lWmfsavGKzo?si=CQvNZ3QLcyePzA4` in `week18/submission.md`, and verify signed-out playback before submitting.

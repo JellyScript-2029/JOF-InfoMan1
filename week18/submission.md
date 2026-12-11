@@ -9,7 +9,7 @@
 * **Application Repository & Branch:** `https://github.com/JellyScript-2029/JOF-WebDev2/tree/finals` (cross-referenced rather than duplicated)
 
 ## Unlisted Walkthrough Video & Timestamp Index
-* **YouTube Unlisted URL:** `<YOUTUBE_UNLISTED_URL>` *(Replace with unlisted URL after recording final verified release and testing signed-out playback; no credentials or secrets shown)*
+* **YouTube Unlisted URL:** `https://youtu.be/lWmfsavGKzo?si=CQvNZ3QLcyePzA4`
 * **Timestamp Index:**
   * `00:00` — 1. Identity and release (student, project, requirements, repository/folder, `JOF-WebDev2` `finals` branch)
   * `01:00` — 2. Data design (ERD, PK/FK cardinalities, constraints, functional dependency/3NF normalization, deletion policy)

@@ -2,14 +2,14 @@
 -- Replace <LOCAL_APP_PASSWORD> and <LOCAL_REPORT_PASSWORD> locally outside Git before running as administrator.
 
 CREATE USER IF NOT EXISTS 'petclinic_app'@'localhost'
-    IDENTIFIED BY 'AppPass123!';
+    IDENTIFIED BY 'AppPass123';
 
 GRANT SELECT, INSERT, UPDATE, DELETE
     ON petclinic_capstone.*
     TO 'petclinic_app'@'localhost';
 
 CREATE USER IF NOT EXISTS 'petclinic_report'@'localhost'
-    IDENTIFIED BY 'PetReportPass123!';
+    IDENTIFIED BY 'PetReportPass123';
 
 GRANT SELECT
     ON petclinic_capstone.vw_pet_vaccination_report
